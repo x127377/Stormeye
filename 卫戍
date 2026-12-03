@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卫戍干员筛选器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%231F3864'/%3E%3Cpath d='M4 5h16l-6 7v5l-4 2v-7z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#1B2430;
+  --muted:#6B7684;
+  --line:#DCE2EC;
+  --bg:#F4F6FA;
+  --panel:#FFFFFF;
+  --accent:#1F3864;
+  --accent-soft:#E7EDF8;
+  --hit:#0E6E5A;
+  --hit-soft:#DFF2EC;
+  --radius:5px;
+  --shadow:0 1px 2px rgba(21,32,56,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",system-ui,-apple-system,"Noto Sans SC",sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:var(--panel);
+  border-bottom:1px solid var(--line);
+  padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{
+  width:26px;height:26px;flex:none;
+  background:var(--accent);border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+}
+h1{font-size:16px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.counter{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;max-width:100%;
+  font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;white-space:nowrap;
+}
+.counter b{font-size:20px;font-weight:600;color:var(--ink)}
+.counter .slash{color:var(--line)}
+.wrap{
+  display:grid;width:100%;
+  grid-template-columns:296px minmax(0,1fr);
+  gap:20px;align-items:start;
+  padding:20px 24px 40px;max-width:1360px;margin:0 auto;
+}
+.panel{
+  position:sticky;top:76px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;margin-bottom:16px;
+}
+.panel-head{
+  padding:13px 14px 11px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.panel-title{font-size:13px;font-weight:600;letter-spacing:.04em}
+.panel-actions{display:flex;gap:6px}
+.mini{
+  font:inherit;font-size:12px;color:var(--muted);
+  background:transparent;border:1px solid var(--line);
+  border-radius:3px;padding:3px 8px;cursor:pointer;
+  transition:border-color .15s,color .15s;
+}
+.mini:hover{border-color:#A9B4C6;color:var(--ink)}
+.mini:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chip-list{padding:10px;display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  font:inherit;font-size:13px;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border:1px solid var(--line);border-radius:3px;
+  background:#FBFCFE;color:#3D4859;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;max-width:100%;
+}
+.chip:hover{border-color:#A9B4C6}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .tick{width:12px;height:12px;flex:none;opacity:0;transition:opacity .15s}
+.chip[aria-pressed="true"] .tick{opacity:1}
+.chip .n{font-size:11px;font-variant-numeric:tabular-nums;opacity:.6}
+.panel-foot{
+  padding:10px 14px 12px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11.5px;line-height:1.7;
+}
+.result-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin-bottom:12px;
+}
+.result-title{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--ink)}
+.search{position:relative;flex:1 1 200px;min-width:0;max-width:280px}
+.search svg{
+  position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;color:#9AA4B2;pointer-events:none;
+}
+.search input{
+  font:inherit;font-size:13px;width:100%;
+  padding:6px 10px 6px 28px;
+  border:1px solid var(--line);border-radius:3px;
+  background:var(--panel);color:var(--ink);
+}
+.search input::placeholder{color:#A6AFBD}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{
+  background:var(--panel);min-height:114px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:12px 13px 13px;
+  display:flex;flex-direction:column;gap:8px;min-width:0;
+  transition:border-color .15s,box-shadow .15s;
+}
+.card:hover{border-color:#C2CCDB;box-shadow:0 2px 8px rgba(21,32,56,.07)}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-name{font-size:14px;font-weight:600;line-height:1.4;word-break:break-word;min-width:0}
+.badge{
+  flex:none;font-size:10.5px;letter-spacing:.03em;
+  padding:1px 6px;border-radius:2px;
+  border:1px solid var(--line);color:var(--muted);
+  background:#FAFBFD;white-space:nowrap;
+}
+.badge.multi{border-color:#CBD6E6;color:#40506B;background:#EEF2F8}
+.badge.faction{border-color:#C9D6EE;color:#2C4A7A;background:#EAF0FA}
+.badge.trait{border-color:#D6DCE6;color:#5B6675;background:#F3F5F9}
+.card-cat{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+.tag{
+  font-size:11.5px;padding:1.5px 7px;border-radius:2px;
+  border:1px solid var(--line);color:#8892A1;
+  background:#FAFBFD;white-space:nowrap;
+}
+.tag.on{
+  border-color:#B9D8CF;background:var(--hit-soft);
+  color:var(--hit);font-weight:600;
+}
+.empty{
+  grid-column:1/-1;border:1px dashed #C8D2E0;
+  border-radius:var(--radius);padding:44px 20px;
+  text-align:center;color:var(--muted);background:var(--panel);
+}
+.empty .t{display:block;color:var(--ink);font-weight:600;margin-bottom:5px}
+.empty .s{font-size:12.5px}
+.footnotes{padding:0 24px 48px;max-width:1360px;margin:0 auto}
+.note{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px 16px;
+}
+.note h2{font-size:12.5px;font-weight:600;letter-spacing:.04em;margin-bottom:8px}
+.note p{font-size:12.5px;color:#4A5666;line-height:1.8}
+.note p+p{margin-top:6px}
+.note .k{color:var(--accent);font-weight:600}
+.modal{
+  position:fixed;inset:0;z-index:40;
+  background:rgba(21,32,56,.34);display:none;padding:24px;
+}
+.modal[data-open="1"]{display:flex;align-items:center;justify-content:center}
+.sheetbox{
+  background:var(--panel);border-radius:6px;
+  width:min(720px,100%);max-height:calc(100vh - 48px);
+  display:flex;flex-direction:column;
+  box-shadow:0 12px 40px rgba(21,32,56,.22);overflow:hidden;
+}
+.sheetbox header{
+  padding:14px 18px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sheetbox header h3{font-size:14px;font-weight:600}
+.sheetbox .body{padding:16px 18px;overflow:auto}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:10px}
+.hint code{
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-size:12px;background:var(--accent-soft);color:var(--accent);
+  padding:1px 5px;border-radius:2px;
+}
+textarea{
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.7;width:100%;height:260px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:3px;
+  resize:vertical;color:var(--ink);background:#FCFDFE;
+}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.err{color:#B4413B;font-size:12.5px;margin-top:8px;min-height:18px}
+.sheetbox footer{
+  padding:12px 18px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+}
+.btn{
+  font:inherit;font-size:13px;padding:6px 16px;border-radius:3px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  transition:background .15s,border-color .15s;
+}
+.btn:hover{background:#F5F7FA;border-color:#A9B4C6}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#16305A}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1080px){
+  .wrap{grid-template-columns:1fr;padding:16px 16px 32px}
+  .panel{position:static}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .topbar{padding:12px 16px}
+  h1{font-size:15px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .footnotes{padding:0 16px 36px}
+  .modal{padding:12px}
+  textarea{height:200px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round">
+        <path d="M4 5h16l-6.5 7.5V19l-3 1.5v-8z"/>
+      </svg>
+    </div>
+    <h1>卫戍干员筛选器</h1>
+  </div>
+  <div class="counter">
+    <span>命中</span><b id="shownCount">0</b><span class="slash">/</span><span id="totalCount">0</span><span>件</span>
+    <span>&nbsp;·&nbsp;已选 <b id="selCount" style="font-size:13px;font-weight:600">0</b> 个条件</span>
+    <button class="btn" id="openEditor" style="margin-left:6px">编辑物品数据</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <aside>
+    <!-- 一级筛选面板 -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">一级筛选条件</span>
+        <span class="panel-actions">
+          <button class="mini" id="selectAllL1">全选</button>
+          <button class="mini" id="clearAllL1">清空</button>
+        </span>
+      </div>
+      <div class="chip-list" id="chipListL1"></div>
+      <div class="panel-foot">
+      </div>
+    </div>
+
+    <!-- 二级筛选面板 -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">二级筛选（在一级结果内再过滤）</span>
+        <span class="panel-actions">
+          <button class="mini" id="selectAllL2">全选</button>
+          <button class="mini" id="clearAllL2">清空</button>
+        </span>
+      </div>
+      <div class="chip-list" id="chipListL2"></div>
+      <div class="panel-foot">
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="result-head">
+      <span class="result-title">筛选结果</span>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/>
+        </svg>
+        <input type="search" id="searchInput" placeholder="在结果里搜索物品名称" autocomplete="off">
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </main>
+</div>
+
+<div class="footnotes">
+  <div class="note">
+    <h2>筛选规则</h2>
+    <p><span class="k">一级 · 有阵营标签的干员</span>：只看阵营。选中部分阵营时，干员的阵营标签必须命中至少一个选中阵营，否则不显示；阵营命中后，特性标签不参与排除。</p>
+    <p><span class="k">一级 · 无阵营标签的干员</span>：只看特性。选中部分特性时，干员的特性标签命中任意一个即保留，全部落空则排除。</p>
+    <p><span class="k">一级 · 全选 / 空选</span>：某一组全选或一个都没选时，该组不限制；两组都不限制时显示全部物品。默认一级条件全部全选。</p>
+    <p><span class="k">二级 · 池内标签过滤</span>：先按一级规则得到结果池，再只保留拥有所选标签的干员（多选为“或”）；二级不勾选时不做二次过滤。</p>
+  </div>
+</div>
+
+<div class="modal" id="modal" data-open="0">
+  <div class="sheetbox">
+    <header>
+      <h3>编辑物品数据</h3>
+      <button class="mini" id="closeEditor">关闭</button>
+    </header>
+    <div class="body">
+      <p class="hint">
+        每行一个物品，格式：<code>物品名称 | 标签1,标签2,标签3</code><br>
+        只写一个标签就是单条件物品，写多个就是多条件物品；竖线后面的标签直接用逗号分隔。<br>
+        条件筛选区会根据你填写的标签自动生成；不在阵营表里的标签按特性处理。
+      </p>
+      <textarea id="editorText" spellcheck="false"></textarea>
+      <div class="err" id="editorErr"></div>
+    </div>
+    <footer>
+      <button class="btn" id="resetData">恢复示例数据</button>
+      <button class="btn primary" id="applyData">应用</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ================= 数据：示例物品 ================= */
+var GOODS = [
+  {name:"拜松 Ⅰ", cat:"叠层", tags:["炎","坚守"]},
+  {name:"截云 Ⅱ", cat:"叠层", tags:["炎"]},
+  {name:"风絮 Ⅲ", cat:"叠层", tags:["炎","聚合"]},
+  {name:"诗怀雅 Ⅲ", cat:"整备", tags:["炎"]},
+  {name:"余 Ⅳ", cat:"叠层", tags:["炎"]},
+  {name:"仇白 Ⅳ", cat:"叠层", tags:["炎","灵巧"]},
+  {name:"黍 Ⅴ", cat:"叠层", tags:["炎","远见"]},
+  {name:"老鲤 Ⅴ", cat:"整备", tags:["炎","投资人"]},
+  {name:"烛煌 Ⅵ", cat:"叠层", tags:["炎","迅捷"]},
+  {name:"夕 Ⅵ", cat:"叠层", tags:["炎","奥术"]},
+  {name:"艾斯黛尔 Ⅰ", cat:"叠层", tags:["萨尔贡","独行"]},
+  {name:"泡泡 Ⅱ", cat:"叠层", tags:["萨尔贡","坚守"]},
+  {name:"莎草 Ⅱ", cat:"战斗", tags:["萨尔贡","聚合"]},
+  {name:"至简 Ⅲ", cat:"整备", tags:["萨尔贡"]},
+  {name:"卡涅利安 Ⅲ", cat:"整备", tags:["萨尔贡","迅捷"]},
+  {name:"森蚺 Ⅳ", cat:"叠层", tags:["萨尔贡","不屈"]},
+  {name:"异客 Ⅳ", cat:"整备", tags:["萨尔贡","奥术"]},
+  {name:"鸿雪 Ⅴ", cat:"叠层", tags:["萨尔贡","精准"]},
+  {name:"佩佩 Ⅴ", cat:"叠层", tags:["萨尔贡","灵巧"]},
+  {name:"真言 Ⅵ", cat:"战斗", tags:["萨尔贡"]},
+  {name:"慕斯 Ⅰ", cat:"叠层", tags:["维多利亚"]},
+  {name:"哈洛德 Ⅱ", cat:"叠层、战斗", tags:["维多利亚"]},
+  {name:"Miss.Christine Ⅱ", cat:"叠层", tags:["维多利亚","奥术"]},
+  {name:"水灯心 Ⅲ", cat:"战斗", tags:["维多利亚","独行","灵巧"]},
+  {name:"凯瑟琳 Ⅲ", cat:"整备", tags:["维多利亚","远见"]},
+  {name:"涤火杰西卡 Ⅳ", cat:"叠层", tags:["维多利亚","坚守"]},
+  {name:"白铁 Ⅳ", cat:"整备", tags:["维多利亚","助力"]},
+  {name:"维娜·维多利亚 Ⅴ", cat:"叠层", tags:["维多利亚","奇迹"]},
+  {name:"酒神 Ⅵ", cat:"整备", tags:["维多利亚"]},
+  {name:"烛煌 Ⅵ", cat:"叠层", tags:["维多利亚","迅捷"]},
+  {name:"角峰 Ⅰ", cat:"叠层", tags:["谢拉格","坚守"]},
+  {name:"雪猎 Ⅱ", cat:"叠层", tags:["谢拉格","精准"]},
+  {name:"哈洛德 Ⅱ", cat:"叠层、战斗", tags:["谢拉格"]},
+  {name:"耶拉 Ⅲ", cat:"整备", tags:["谢拉格","奇迹"]},
+  {name:"极光 Ⅲ", cat:"战斗", tags:["谢拉格"]},
+  {name:"初雪 Ⅲ", cat:"叠层", tags:["谢拉格","协防干员","迅捷"]},
+  {name:"灵知 Ⅳ", cat:"整备", tags:["谢拉格"]},
+  {name:"圣聆初雪 Ⅴ", cat:"叠层", tags:["谢拉格","奥术"]},
+  {name:"凛御银灰 Ⅴ", cat:"辅助叠层", tags:["谢拉格","灵巧","投资人"]},
+  {name:"锏 Ⅵ", cat:"叠层", tags:["谢拉格"]},
+  {name:"幽灵鲨 Ⅰ", cat:"叠层", tags:["阿戈尔","不屈"]},
+  {name:"安哲拉 Ⅱ", cat:"叠层", tags:["阿戈尔","助力"]},
+  {name:"深巡 Ⅲ", cat:"战斗", tags:["阿戈尔","坚守"]},
+  {name:"斯卡蒂 Ⅲ", cat:"叠层", tags:["阿戈尔","突袭"]},
+  {name:"水月 Ⅳ", cat:"战斗", tags:["阿戈尔","灵巧"]},
+  {name:"归溟幽灵鲨 Ⅳ", cat:"战斗", tags:["阿戈尔"]},
+  {name:"歌蕾蒂娅 Ⅴ", cat:"整备", tags:["阿戈尔"]},
+  {name:"乌尔比安 Ⅴ", cat:"战斗", tags:["阿戈尔"]},
+  {name:"浊心斯卡蒂 Ⅵ", cat:"叠层", tags:["阿戈尔","聚合"]},
+  {name:"克莱门莎 Ⅵ", cat:"战斗", tags:["阿戈尔"]},
+  {name:"拉普兰德 Ⅰ", cat:"叠层", tags:["叙拉古","独行"]},
+  {name:"奥斯塔 Ⅱ", cat:"整备", tags:["叙拉古"]},
+  {name:"复奏 Ⅱ", cat:"叠层", tags:["叙拉古","奇迹"]},
+  {name:"忍冬 Ⅲ", cat:"叠层", tags:["叙拉古","迅捷"]},
+  {name:"伺夜 Ⅲ", cat:"战斗、叠层", tags:["叙拉古","精准"]},
+  {name:"斥罪 Ⅳ", cat:"战斗", tags:["叙拉古","不屈"]},
+  {name:"安洁莉娜 Ⅳ", cat:"叠层", tags:["叙拉古","奇迹"]},
+  {name:"铃兰 Ⅴ", cat:"辅助叠层", tags:["叙拉古","聚合"]},
+  {name:"贝洛内 Ⅴ", cat:"战斗", tags:["叙拉古","突袭"]},
+  {name:"荒芜拉普兰德 Ⅵ", cat:"叠层", tags:["叙拉古","奥术"]},
+  {name:"野鬃 Ⅰ", cat:"叠层", tags:["卡西米尔","助力"]},
+  {name:"砾 Ⅱ", cat:"叠层", tags:["卡西米尔","不屈"]},
+  {name:"厉阵锐枪芬 Ⅲ", cat:"战斗", tags:["卡西米尔","远见"]},
+  {name:"暇光 Ⅲ", cat:"叠层", tags:["卡西米尔","突袭"]},
+  {name:"远牙 Ⅳ", cat:"战斗", tags:["卡西米尔","精准"]},
+  {name:"玛恩纳 Ⅳ", cat:"战斗", tags:["卡西米尔"]},
+  {name:"薇薇安娜 Ⅴ", cat:"叠层", tags:["卡西米尔","奥术"]},
+  {name:"焰尾 Ⅴ", cat:"叠层", tags:["卡西米尔","迅捷"]},
+  {name:"锏 Ⅵ", cat:"叠层", tags:["卡西米尔"]},
+  {name:"耀骑士临光 Ⅵ", cat:"叠层", tags:["卡西米尔","突袭"]},
+  {name:"烈夏 Ⅰ", cat:"叠层", tags:["乌萨斯"]},
+  {name:"折桠 Ⅰ", cat:"叠层", tags:["乌萨斯","不屈"]},
+  {name:"真理 Ⅱ", cat:"整备", tags:["乌萨斯","奥术"]},
+  {name:"奥尔佳 Ⅲ", cat:"整备", tags:["乌萨斯","灵巧"]},
+  {name:"乌啾 Ⅲ", cat:"叠层", tags:["乌萨斯","聚合"]},
+  {name:"赫拉格 Ⅳ", cat:"叠层", tags:["乌萨斯","突袭"]},
+  {name:"维伊 Ⅳ", cat:"战斗", tags:["乌萨斯"]},
+  {name:"怒潮凛冬 Ⅴ", cat:"战斗", tags:["乌萨斯","奇迹"]},
+  {name:"冻河 Ⅴ", cat:"叠层", tags:["乌萨斯","迅捷"]},
+  {name:"塔露拉 Ⅵ", cat:"叠层", tags:["乌萨斯","奥术","协防干员"]},
+  {name:"深靛 Ⅰ", cat:"叠层", tags:["伊比利亚"]},
+  {name:"蓝毒 Ⅱ", cat:"战斗", tags:["伊比利亚"]},
+  {name:"瑰盐 Ⅱ", cat:"战斗", tags:["伊比利亚","聚合"]},
+  {name:"海沫 Ⅲ", cat:"整备", tags:["伊比利亚","灵巧"]},
+  {name:"旅骨 Ⅲ", cat:"叠层", tags:["伊比利亚","精准"]},
+  {name:"温蒂 Ⅳ", cat:"整备", tags:["伊比利亚","坚守"]},
+  {name:"流明 Ⅳ", cat:"叠层", tags:["伊比利亚","聚合"]},
+  {name:"艾莉妮 Ⅴ", cat:"战斗", tags:["伊比利亚","独行"]},
+  {name:"棘刺 Ⅴ", cat:"叠层", tags:["伊比利亚","奥术"]},
+  {name:"引星棘刺 Ⅵ", cat:"叠层", tags:["伊比利亚","迅捷"]},
+  {name:"地灵 Ⅰ", cat:"叠层", tags:["莱塔尼亚","独行"]},
+  {name:"折光 Ⅱ", cat:"叠层", tags:["莱塔尼亚","精准"]},
+  {name:"复奏 Ⅱ", cat:"叠层", tags:["莱塔尼亚","奇迹"]},
+  {name:"车尔尼 Ⅲ", cat:"整备", tags:["莱塔尼亚","坚守"]},
+  {name:"卡涅利安 Ⅲ", cat:"整备", tags:["莱塔尼亚","迅捷"]},
+  {name:"黑键 Ⅳ", cat:"叠层", tags:["莱塔尼亚"]},
+  {name:"艾雅法拉 Ⅳ", cat:"战斗", tags:["莱塔尼亚","奥术"]},
+  {name:"薇薇安娜 Ⅴ", cat:"叠层", tags:["莱塔尼亚","奥术"]},
+  {name:"纯烬艾雅法拉 Ⅴ", cat:"叠层", tags:["莱塔尼亚","聚合","远见"]},
+  {name:"锏 Ⅵ", cat:"叠层", tags:["莱塔尼亚"]},
+  {name:"镜匠 Ⅰ", cat:"叠层", tags:["协防干员"]},
+  {name:"灰喉 Ⅰ", cat:"叠层", tags:["精准"]},
+  {name:"卡达 Ⅰ", cat:"叠层", tags:["奥术","灵巧"]},
+  {name:"摆渡人 Ⅰ", cat:"叠层", tags:["坚守","不屈"]},
+  {name:"夏栎 Ⅰ", cat:"叠层", tags:["助力"]},
+  {name:"杰克 Ⅰ", cat:"战斗", tags:["突袭"]},
+  {name:"霜叶 Ⅰ", cat:"叠层", tags:["灵巧"]},
+  {name:"褐果 Ⅰ", cat:"整备", tags:["聚合"]},
+  {name:"陨星 Ⅰ", cat:"叠层", tags:["迅捷","灵巧"]},
+  {name:"云迹 Ⅱ", cat:"叠层", tags:["灵巧","奇迹"]},
+  {name:"蛇屠箱 Ⅱ", cat:"叠层", tags:["坚守"]},
+  {name:"波登可 Ⅱ", cat:"整备", tags:["聚合","迅捷"]},
+  {name:"承曦格雷伊 Ⅱ", cat:"整备", tags:["精准","灵巧"]},
+  {name:"锡人 Ⅱ", cat:"叠层", tags:["投资人"]},
+  {name:"宴 Ⅱ", cat:"整备", tags:["不屈"]},
+  {name:"渡桥 Ⅱ", cat:"叠层", tags:["远见"]},
+  {name:"星极 Ⅱ", cat:"战斗", tags:["奇迹"]},
+  {name:"铸铁 Ⅱ", cat:"整备", tags:["突袭"]},
+  {name:"星源 Ⅱ", cat:"叠层", tags:["助力","奇迹"]},
+  {name:"空弦 Ⅲ", cat:"叠层", tags:["精准","远见"]},
+  {name:"吉星 Ⅲ", cat:"整备", tags:["奇迹"]},
+  {name:"伊桑 Ⅲ", cat:"整备", tags:["奥术","突袭"]},
+  {name:"罗比菈塔 Ⅲ", cat:"叠层", tags:["坚守","助力"]},
+  {name:"风丸 Ⅲ", cat:"叠层", tags:["不屈"]},
+  {name:"青枳 Ⅲ", cat:"叠层", tags:["坚守","迅捷"]},
+  {name:"W Ⅳ", cat:"叠层", tags:["迅捷"]},
+  {name:"霍尔海雅 Ⅳ", cat:"叠层", tags:["奥术","精准"]},
+  {name:"山 Ⅳ", cat:"战斗", tags:["投资人"]},
+  {name:"淬羽赫默 Ⅳ", cat:"叠层", tags:["助力"]},
+  {name:"赫德雷 Ⅳ", cat:"叠层", tags:["突袭"]},
+  {name:"夜莺 Ⅳ", cat:"叠层", tags:["聚合","协防干员"]},
+  {name:"华法琳 Ⅳ", cat:"辅助叠层", tags:["灵巧","聚合"]},
+  {name:"寒檀 Ⅳ", cat:"叠层", tags:["远见"]},
+  {name:"迷迭香 Ⅴ", cat:"叠层", tags:["精准","助力"]},
+  {name:"隐德来希 Ⅴ", cat:"叠层", tags:["灵巧","不屈"]},
+  {name:"塞雷娅 Ⅴ", cat:"辅助叠层", tags:["坚守","协防干员"]},
+  {name:"溯光星源 Ⅴ", cat:"叠层", tags:["奥术","迅捷"]},
+  {name:"Mon3tr Ⅴ", cat:"辅助叠层", tags:["协防干员"]},
+  {name:"可露希尔 Ⅴ", cat:"叠层", tags:["投资人"]},
+  {name:"阿米娅 Ⅴ", cat:"辅助叠层", tags:["奇迹"]},
+  {name:"逻各斯 Ⅵ", cat:"战斗、叠层", tags:["奥术","远见"]},
+  {name:"妮芙 Ⅵ", cat:"叠层", tags:["迅捷","远见"]},
+  {name:"遥 Ⅵ", cat:"叠层", tags:["聚合","奇迹"]},
+  {name:"魔王 Ⅵ", cat:"叠层", tags:["调和"]},
+  {name:"史尔特尔 Ⅵ", cat:"叠层", tags:["突袭","不屈"]},
+  {name:"机械师 Ⅵ", cat:"整备", tags:["协防干员","坚守"]},
+  {name:"蕾缪安 Ⅵ", cat:"战斗", tags:["精准","迅捷"]},
+  {name:"缪尔赛思 Ⅵ", cat:"整备", tags:["协防干员"]},
+  {name:"帕拉斯 Ⅵ", cat:"叠层", tags:["灵巧","助力"]}
+];
+var STORTER = JSON.stringify(GOODS);
+
+/* ================= 条件分组 ================= */
+var FACTION_TAGS = [
+  "炎", "萨尔贡", "维多利亚", "谢拉格", "阿戈尔",
+  "叙拉古", "卡西米尔", "乌萨斯", "伊比利亚", "莱塔尼亚"
+];
+var TRAIT_TAGS = [
+  "精准", "迅捷", "灵巧", "坚守",  "助力",  "远见", "奇迹",  "投资人", 
+  "突袭" ,  "不屈", "调和", "协防干员", "独行", "聚合", "奥术"
+];
+var CONDITION_ORDER = FACTION_TAGS.concat(TRAIT_TAGS);
+
+/* ================= 状态 ================= */
+var selectedL1 = new Set();
+var selectedL2 = new Set();
+var keyword = "";
+var conditions = [];
+var factionNames = [];
+var traitNames = [];
+
+/* ================= DOM ================= */
+var elChipsL1 = document.getElementById("chipListL1");
+var elChipsL2 = document.getElementById("chipListL2");
+var elCards  = document.getElementById("cards");
+var elShown  = document.getElementById("shownCount");
+var elTotal  = document.getElementById("totalCount");
+var elSelNum = document.getElementById("selCount");
+var elSearch = document.getElementById("searchInput");
+var elModal  = document.getElementById("modal");
+var elEditor = document.getElementById("editorText");
+var elErr    = document.getElementById("editorErr");
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function isFactionTag(t){ return FACTION_TAGS.indexOf(t) > -1; }
+
+function buildConditions(){
+  var map = new Map();
+  var firstSeen = [];
+  GOODS.forEach(function(g){
+    g.tags.forEach(function(t){
+      if(!t) return;
+      if(!map.has(t)){ map.set(t,0); firstSeen.push(t); }
+      map.set(t, map.get(t)+1);
+    });
+  });
+
+  var indexed = [], rest = [];
+  CONDITION_ORDER.forEach(function(name){
+    if(map.has(name)) indexed.push({name:name, count:map.get(name)});
+  });
+  firstSeen.forEach(function(name){
+    if(CONDITION_ORDER.indexOf(name) === -1) rest.push({name:name, count:map.get(name)});
+  });
+  conditions = indexed.concat(rest);
+
+  factionNames = conditions.filter(function(c){ return isFactionTag(c.name); })
+                           .map(function(c){ return c.name; });
+  traitNames   = conditions.filter(function(c){ return !isFactionTag(c.name); })
+                           .map(function(c){ return c.name; });
+
+  Array.from(selectedL1).forEach(function(t){ if(!map.has(t)) selectedL1.delete(t); });
+  Array.from(selectedL2).forEach(function(t){ if(!map.has(t)) selectedL2.delete(t); });
+}
+
+/* 将一级条件全部选中 */
+function selectAllL1Conditions(){
+  selectedL1.clear();
+  conditions.forEach(function(c){ selectedL1.add(c.name); });
+}
+
+function groupFullySelected(names, sel){
+  if(!names.length) return true;
+  for(var i=0;i<names.length;i++){
+    if(!sel.has(names[i])) return false;
+  }
+  return true;
+}
+
+function splitSelected(selected){
+  var selF = new Set(), selT = new Set();
+  selected.forEach(function(t){
+    if(isFactionTag(t)) selF.add(t);
+    else selT.add(t);
+  });
+  return { f: selF, t: selT };
+}
+
+/* 一级匹配：有阵营 → 只看阵营；无阵营 → 只看特性 */
+function matchItemL1(item, selected){
+  if(selected.size === 0) return true;
+
+  var sel = splitSelected(selected);
+  var itemFaction = [], itemTrait = [];
+  item.tags.forEach(function(t){
+    if(isFactionTag(t)) itemFaction.push(t);
+    else itemTrait.push(t);
+  });
+
+  if(itemFaction.length > 0){
+    if(sel.f.size > 0 && !groupFullySelected(factionNames, sel.f)){
+      var hitF = false;
+      for(var i=0;i<itemFaction.length;i++){
+        if(sel.f.has(itemFaction[i])){ hitF = true; break; }
+      }
+      if(!hitF) return false;
+    }
+    return true;
+  }
+
+  if(sel.t.size > 0 && !groupFullySelected(traitNames, sel.t)){
+    var hitT = false;
+    for(var j=0;j<itemTrait.length;j++){
+      if(sel.t.has(itemTrait[j])){ hitT = true; break; }
+    }
+    if(!hitT) return false;
+  }
+  return true;
+}
+
+/* 二级匹配：池内标签命中（或逻辑）——干员只要拥有任意一个所选标签即通过 */
+function matchItemL2(item, selected){
+  if(selected.size === 0) return true;
+  for(var i=0;i<item.tags.length;i++){
+    if(selected.has(item.tags[i])) return true;
+  }
+  return false;
+}
+
+function renderChips(){
+  elChipsL1.innerHTML = conditions.map(function(c){
+    var on = selectedL1.has(c.name);
+    return '<button class="chip" type="button" aria-pressed="'+(on?'true':'false')+'" data-cond="'+esc(c.name)+'" data-level="1">'+
+      '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 13l5 5L20 6"/></svg>'+
+      '<span>'+esc(c.name)+'</span>'+
+      '<span class="n">'+c.count+'</span>'+
+    '</button>';
+  }).join("");
+
+  elChipsL2.innerHTML = conditions.map(function(c){
+    var on = selectedL2.has(c.name);
+    return '<button class="chip" type="button" aria-pressed="'+(on?'true':'false')+'" data-cond="'+esc(c.name)+'" data-level="2">'+
+      '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 13l5 5L20 6"/></svg>'+
+      '<span>'+esc(c.name)+'</span>'+
+      '<span class="n">'+c.count+'</span>'+
+    '</button>';
+  }).join("");
+}
+
+function renderCards(){
+  // 一级：按两组规则过滤
+  let pool = GOODS.filter(g => matchItemL1(g, selectedL1));
+  // 二级：在一级结果池内按“拥有所选标签”过滤
+  pool = pool.filter(g => matchItemL2(g, selectedL2));
+
+  if(keyword){
+    var kw = keyword.toLowerCase();
+    pool = pool.filter(function(g){
+      return g.name.toLowerCase().indexOf(kw) > -1 || (g.cat||"").toLowerCase().indexOf(kw) > -1;
+    });
+  }
+
+  elShown.textContent = pool.length;
+  elTotal.textContent = GOODS.length;
+  elSelNum.textContent = selectedL1.size + selectedL2.size;
+
+  if(!pool.length){
+    elCards.innerHTML =
+      '<div class="empty">'+
+        '<span class="t">当前条件下没有物品</span>'+
+        '<span class="s">试着取消一两个条件，或清空搜索关键词</span>'+
+      '</div>';
+    return;
+  }
+
+  elCards.innerHTML = pool.map(function(g){
+    var hasFaction = g.tags.some(isFactionTag);
+    var multi = g.tags.length > 1;
+    var badgeCls = 'badge' + (hasFaction ? ' faction' : ' trait') + (multi ? ' multi' : '');
+    var badgeTxt = hasFaction ? (multi ? '有阵营·多条件' : '有阵营·单条件')
+                              : (multi ? '无阵营·多条件' : '无阵营·单条件');
+
+    /* 标签高亮：一级与二级的选中标签都算命中 */
+    var tags = g.tags.map(function(t){
+      var hit = selectedL1.has(t) || selectedL2.has(t);
+      return '<span class="tag'+(hit?' on':'')+'">'+esc(t)+'</span>';
+    }).join("");
+
+    return '<article class="card">'+
+      '<div class="card-top">'+
+        '<span class="card-name">'+esc(g.name)+'</span>'+
+        '<span class="'+badgeCls+'">'+badgeTxt+'</span>'+
+      '</div>'+
+      (g.cat ? '<span class="card-cat">'+esc(g.cat)+'</span>' : '<span class="card-cat"></span>')+
+      '<div class="tags">'+tags+'</div>'+
+    '</article>';
+  }).join("");
+}
+
+function render(){ renderChips(); renderCards(); }
+
+/* ================= 标签点击交互 ================= */
+document.addEventListener("click", function(e){
+  var btn = e.target.closest(".chip");
+  if(!btn) return;
+  var name = btn.getAttribute("data-cond");
+  var level = btn.getAttribute("data-level");
+  if(level === "1"){
+    if(selectedL1.has(name)) selectedL1.delete(name);
+    else selectedL1.add(name);
+  }else{
+    if(selectedL2.has(name)) selectedL2.delete(name);
+    else selectedL2.add(name);
+  }
+  render();
+});
+
+document.getElementById("selectAllL1").addEventListener("click", function(){
+  selectAllL1Conditions();
+  render();
+});
+document.getElementById("clearAllL1").addEventListener("click", function(){
+  selectedL1.clear();
+  render();
+});
+document.getElementById("selectAllL2").addEventListener("click", function(){
+  conditions.forEach(function(c){ selectedL2.add(c.name); });
+  render();
+});
+document.getElementById("clearAllL2").addEventListener("click", function(){
+  selectedL2.clear();
+  render();
+});
+
+elSearch.addEventListener("input", function(){ keyword = this.value.trim(); renderCards(); });
+
+/* ================= 数据编辑 ================= */
+function openEditor(){
+  elEditor.value = GOODS.map(function(g){
+    return g.name + " | " + g.tags.join(",");
+  }).join("\n");
+  elErr.textContent = "";
+  elModal.setAttribute("data-open","1");
+  elEditor.focus();
+}
+function closeEditor(){ elModal.setAttribute("data-open","0"); }
+
+document.getElementById("openEditor").addEventListener("click", openEditor);
+document.getElementById("closeEditor").addEventListener("click", closeEditor);
+elModal.addEventListener("click", function(e){
+  if(e.target === elModal) closeEditor();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && elModal.getAttribute("data-open") === "1") closeEditor();
+});
+
+document.getElementById("resetData").addEventListener("click", function(){
+  GOODS = JSON.parse(STORTER);
+  selectedL1.clear();
+  selectedL2.clear();
+  keyword = ""; elSearch.value = "";
+  buildConditions();
+  selectAllL1Conditions();
+  render();
+  openEditor();
+});
+
+document.getElementById("applyData").addEventListener("click", function(){
+  var raw = elEditor.value.split(/\r?\n/);
+  var out = [];
+  var bad = [];
+  raw.forEach(function(line, i){
+    var t = line.trim();
+    if(!t) return;
+    var parts = t.split("|");
+    if(parts.length < 2){ bad.push(i+1); return; }
+    var name = parts[0].trim();
+    var tags = parts.slice(1).join("|").split(/[,，、;；]/)
+      .map(function(s){ return s.trim(); })
+      .filter(function(s){ return s.length; });
+    if(!name || !tags.length){ bad.push(i+1); return; }
+    out.push({name:name, cat:"", tags:tags});
+  });
+
+  if(bad.length){
+    elErr.textContent = "第 " + bad.join("、") + " 行格式不对，需要写成「名称 | 标签1,标签2」。";
+    return;
+  }
+  if(!out.length){
+    elErr.textContent = "至少要有一个物品。";
+    return;
+  }
+  GOODS = out;
+  selectedL1.clear();
+  selectedL2.clear();
+  keyword = ""; elSearch.value = "";
+  buildConditions();
+  selectAllL1Conditions();
+  render();
+  elErr.textContent = "";
+  closeEditor();
+});
+
+/* ================= 启动：一级默认全选 ================= */
+buildConditions();
+selectAllL1Conditions();
+render();
+</script>
+</body>
+</html>
